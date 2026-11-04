@@ -5,12 +5,14 @@ import com.example.projectIntern.common.response.ApiResponse;
 import com.example.projectIntern.invoice.dto.InvoiceResponseDTO;
 import com.example.projectIntern.invoice.service.InvoiceService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/invoices")
 @RequiredArgsConstructor
+@PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_RECEPTIONIST')")
 public class InvoiceController {
     private final InvoiceService service;
 

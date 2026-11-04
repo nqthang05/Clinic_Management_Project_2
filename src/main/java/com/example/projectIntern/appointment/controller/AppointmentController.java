@@ -5,6 +5,7 @@ import com.example.projectIntern.appointment.service.AppointmentService;
 import com.example.projectIntern.common.response.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -15,21 +16,25 @@ public class AppointmentController {
     private final AppointmentService service;
 
     @GetMapping
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_RECEPTIONIST')")
     public ApiResponse<List<AppointmentResponseDTO>> getAll() {
         return ApiResponse.<List<AppointmentResponseDTO>>builder().result(service.getAllAppointments()).build();
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_DOCTOR', 'ROLE_RECEPTIONIST')")
     public ApiResponse<AppointmentResponseDTO> getById(@PathVariable Long id) {
         return ApiResponse.<AppointmentResponseDTO>builder().result(service.getAppointmentById(id)).build();
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_RECEPTIONIST')")
     public ApiResponse<AppointmentResponseDTO> create(@Valid @RequestBody AppointmentRequestDTO requestDTO) {
         return ApiResponse.<AppointmentResponseDTO>builder().result(service.createAppointment(requestDTO)).build();
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_RECEPTIONIST')")
     public ApiResponse<AppointmentResponseDTO> update(@PathVariable Long id, @Valid @RequestBody AppointmentRequestDTO requestDTO) {
         return ApiResponse.<AppointmentResponseDTO>builder().result(service.updateAppointment(id, requestDTO)).build();
     }

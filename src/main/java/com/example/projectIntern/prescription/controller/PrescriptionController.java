@@ -6,6 +6,7 @@ import com.example.projectIntern.prescription.dto.PrescriptionResponseDTO;
 import com.example.projectIntern.prescription.service.PrescriptionService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -15,11 +16,13 @@ public class PrescriptionController {
     private final PrescriptionService service;
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_DOCTOR', 'ROLE_RECEPTIONIST')")
     public ApiResponse<PrescriptionResponseDTO> getById(@PathVariable Long id) {
         return ApiResponse.<PrescriptionResponseDTO>builder().result(service.getPrescriptionById(id)).build();
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_DOCTOR')")
     public ApiResponse<PrescriptionResponseDTO> create(@Valid @RequestBody PrescriptionRequestDTO requestDTO) {
         return ApiResponse.<PrescriptionResponseDTO>builder().result(service.createPrescription(requestDTO)).build();
     }
