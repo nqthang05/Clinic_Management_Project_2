@@ -1,5 +1,6 @@
 package com.example.projectIntern.user.controller;
 
+import com.example.projectIntern.common.response.ApiResponse;
 import com.example.projectIntern.user.dto.UserRequestDTO;
 import com.example.projectIntern.user.dto.UserResponseDTO;
 import com.example.projectIntern.user.service.UserService;
@@ -18,29 +19,41 @@ public class UserController {
 
     private final UserService userService;
 
+
     @GetMapping
-    public ResponseEntity<List<UserResponseDTO>> getAllUsers() {
-        return ResponseEntity.ok(userService.getAllActiveUsers());
+    public ApiResponse<List<UserResponseDTO>> getAllUsers() {
+        return ApiResponse.<List<UserResponseDTO>>builder()
+                .result(userService.getAllActiveUsers())
+                .build();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<UserResponseDTO> getUserById(@PathVariable Long id) {
-        return ResponseEntity.ok(userService.getUserById(id));
+    public ApiResponse<UserResponseDTO> getUserById(@PathVariable Long id) {
+        return ApiResponse.<UserResponseDTO>builder()
+                .result(userService.getUserById(id))
+                .build();
     }
 
     @PostMapping
-    public ResponseEntity<UserResponseDTO> createUser(@Valid @RequestBody UserRequestDTO requestDTO) {
-        return new ResponseEntity<>(userService.createUser(requestDTO), HttpStatus.CREATED);
+    public ApiResponse<UserResponseDTO> createUser(@Valid @RequestBody UserRequestDTO requestDTO) {
+        return ApiResponse.<UserResponseDTO>builder()
+                .result(userService.createUser(requestDTO))
+                .build();
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<UserResponseDTO> updateUser(@PathVariable Long id, @Valid @RequestBody UserRequestDTO requestDTO) {
-        return ResponseEntity.ok(userService.updateUser(id, requestDTO));
+    public ApiResponse<UserResponseDTO> updateUser(@PathVariable Long id, @Valid @RequestBody UserRequestDTO requestDTO) {
+        return ApiResponse.<UserResponseDTO>builder()
+                .result(userService.updateUser(id,requestDTO))
+                .build();
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
+    public ApiResponse<Void> deleteUser(@PathVariable Long id) {
         userService.deleteUser(id);
-        return ResponseEntity.noContent().build();
+
+        return ApiResponse.<Void>builder()
+                .message("User deleted successfully")
+                .build();
     }
 }

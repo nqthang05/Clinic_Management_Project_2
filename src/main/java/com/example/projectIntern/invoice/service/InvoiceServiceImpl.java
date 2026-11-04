@@ -4,6 +4,8 @@ import com.example.projectIntern.appointment.entity.Appointment;
 import com.example.projectIntern.appointment.repository.AppointmentRepository;
 import com.example.projectIntern.common.enums.InvoiceStatus;
 import com.example.projectIntern.common.enums.PaymentMethod;
+import com.example.projectIntern.common.exception.AppException;
+import com.example.projectIntern.common.exception.ErrorCode;
 import com.example.projectIntern.invoice.dto.InvoiceResponseDTO;
 import com.example.projectIntern.invoice.entity.Invoice;
 import com.example.projectIntern.invoice.repository.InvoiceRepository;
@@ -14,7 +16,6 @@ import com.example.projectIntern.prescription.entity.PrescriptionDetail;
 import com.example.projectIntern.prescription.repository.PrescriptionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -23,7 +24,6 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class InvoiceServiceImpl implements InvoiceService {
-
     private final InvoiceRepository invoiceRepository;
     private final AppointmentRepository appointmentRepository;
     private final MedicalRecordRepository medicalRecordRepository;
@@ -36,18 +36,14 @@ public class InvoiceServiceImpl implements InvoiceService {
 
     @Override
     public InvoiceResponseDTO getInvoiceById(Long id) {
-        Invoice invoice = invoiceRepository.findById(id).orElseThrow(() -> new RuntimeException("Không tìm thấy hóa đơn"));
+        Invoice invoice = invoiceRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.INVOICE_NOT_FOUND));
         return mapToRes(invoice);
     }
 
     @Override
     public InvoiceResponseDTO generateInvoice(Long appointmentId) {
-        if (invoiceRepository.existsByAppointmentId(appointmentId)) {
-            throw new RuntimeException("Hóa đơn cho lịch hẹn này đã tồn tại!");
-        }
-
-        Appointment app = appointmentRepository.findById(appointmentId)
-                .orElseThrow(() -> new RuntimeException("Lịch hẹn không tồn tại!"));
+        if (invoiceRepository.existsByAppointmentId(appointmentId)) throw new AppException(ErrorCode.INVOICE_EXISTED);
+        Appointment app = appointmentRepository.findById(appointmentId).orElseThrow(() -> new AppException(ErrorCode.APPOINTMENT_NOT_FOUND));
 
         BigDecimal consultationFee = app.getDoctor().getConsultationFee();
         BigDecimal medicineFee = BigDecimal.ZERO;
@@ -75,12 +71,8 @@ public class InvoiceServiceImpl implements InvoiceService {
 
     @Override
     public InvoiceResponseDTO payInvoice(Long invoiceId, PaymentMethod paymentMethod) {
-        Invoice invoice = invoiceRepository.findById(invoiceId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy hóa đơn"));
-
-        if(invoice.getStatus() == InvoiceStatus.PAID){
-            throw new RuntimeException("Hóa đơn này đã được thanh toán rồi!");
-        }
+        Invoice invoice = invoiceRepository.findById(invoiceId).orElseThrow(() -> new AppException(ErrorCode.INVOICE_NOT_FOUND));
+        if(invoice.getStatus() == InvoiceStatus.PAID) throw new AppException(ErrorCode.INVOICE_ALREADY_PAID);
 
         invoice.setStatus(InvoiceStatus.PAID);
         invoice.setPaymentMethod(paymentMethod);

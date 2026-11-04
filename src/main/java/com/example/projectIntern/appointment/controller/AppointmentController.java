@@ -2,10 +2,9 @@ package com.example.projectIntern.appointment.controller;
 
 import com.example.projectIntern.appointment.dto.*;
 import com.example.projectIntern.appointment.service.AppointmentService;
+import com.example.projectIntern.common.response.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -16,18 +15,22 @@ public class AppointmentController {
     private final AppointmentService service;
 
     @GetMapping
-    public ResponseEntity<List<AppointmentResponseDTO>> getAll() { return ResponseEntity.ok(service.getAllAppointments()); }
+    public ApiResponse<List<AppointmentResponseDTO>> getAll() {
+        return ApiResponse.<List<AppointmentResponseDTO>>builder().result(service.getAllAppointments()).build();
+    }
 
     @GetMapping("/{id}")
-    public ResponseEntity<AppointmentResponseDTO> getById(@PathVariable Long id) { return ResponseEntity.ok(service.getAppointmentById(id)); }
+    public ApiResponse<AppointmentResponseDTO> getById(@PathVariable Long id) {
+        return ApiResponse.<AppointmentResponseDTO>builder().result(service.getAppointmentById(id)).build();
+    }
 
     @PostMapping
-    public ResponseEntity<AppointmentResponseDTO> create(@Valid @RequestBody AppointmentRequestDTO requestDTO) {
-        return new ResponseEntity<>(service.createAppointment(requestDTO), HttpStatus.CREATED);
+    public ApiResponse<AppointmentResponseDTO> create(@Valid @RequestBody AppointmentRequestDTO requestDTO) {
+        return ApiResponse.<AppointmentResponseDTO>builder().result(service.createAppointment(requestDTO)).build();
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<AppointmentResponseDTO> update(@PathVariable Long id, @Valid @RequestBody AppointmentRequestDTO requestDTO) {
-        return ResponseEntity.ok(service.updateAppointment(id, requestDTO));
+    public ApiResponse<AppointmentResponseDTO> update(@PathVariable Long id, @Valid @RequestBody AppointmentRequestDTO requestDTO) {
+        return ApiResponse.<AppointmentResponseDTO>builder().result(service.updateAppointment(id, requestDTO)).build();
     }
 }
