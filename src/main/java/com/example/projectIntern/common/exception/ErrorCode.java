@@ -39,7 +39,10 @@ public enum ErrorCode {
     // Invoice
     INVOICE_EXISTED(1018, "Hóa đơn cho lịch hẹn này đã tồn tại", HttpStatus.BAD_REQUEST),
     INVOICE_NOT_FOUND(1019, "Không tìm thấy hóa đơn", HttpStatus.NOT_FOUND),
-    INVOICE_ALREADY_PAID(1020, "Hóa đơn này đã được thanh toán", HttpStatus.BAD_REQUEST);
+    INVOICE_ALREADY_PAID(1020, "Hóa đơn này đã được thanh toán", HttpStatus.BAD_REQUEST),
+
+    UNAUTHENTICATED(1021, "Chưa đăng nhập hoặc Token không hợp lệ/hết hạn", HttpStatus.UNAUTHORIZED),
+    FORBIDDEN(1022, "Bạn không có quyền truy cập chức năng này", HttpStatus.FORBIDDEN);
 
     private final int code;
     private final String message;
