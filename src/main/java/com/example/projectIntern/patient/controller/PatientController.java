@@ -9,6 +9,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
+import com.example.projectIntern.common.response.PageResponse;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @RestController
 @RequestMapping("/api/v1/patients")
@@ -45,5 +47,17 @@ public class PatientController {
     public ApiResponse<String> deletePatient(@PathVariable Long id) {
         patientService.deletePatient(id);
         return ApiResponse.<String>builder().result("Xóa hồ sơ bệnh nhân thành công").build();
+    }
+
+
+    @GetMapping("/page")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_DOCTOR', 'ROLE_RECEPTIONIST')")
+    public ApiResponse<PageResponse<PatientResponseDTO>> getPatientsPaging(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        return ApiResponse.<PageResponse<PatientResponseDTO>>builder()
+                .result(patientService.getPatientsPaging(page, size))
+                .build();
     }
 }

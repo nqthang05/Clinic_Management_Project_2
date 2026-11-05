@@ -19,7 +19,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import com.example.projectIntern.common.response.PageResponse;
+import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class PrescriptionServiceImpl implements PrescriptionService {
@@ -69,5 +74,26 @@ public class PrescriptionServiceImpl implements PrescriptionService {
 
         prescription.setDetails(details);
         return prescriptionMapper.toResponseDTO(prescriptionRepository.save(prescription));
+    }
+
+    @Override
+    public PageResponse<PrescriptionResponseDTO> getPrescriptionsPaging(int page, int size) {
+        int pageNo = Math.max(page - 1, 0);
+        // Sắp xếp đơn thuốc mới nhất lên đầu
+        Pageable pageable = PageRequest.of(pageNo, size, Sort.by("createdAt").descending());
+
+        Page<Prescription> prescriptionPage = prescriptionRepository.findAll(pageable);
+
+        List<PrescriptionResponseDTO> dtoList = prescriptionPage.getContent().stream()
+                .map(prescriptionMapper::toResponseDTO) // Tận dụng Mapper đã có
+                .collect(Collectors.toList());
+
+        return PageResponse.<PrescriptionResponseDTO>builder()
+                .currentPage(page)
+                .pageSize(size)
+                .totalPages(prescriptionPage.getTotalPages())
+                .totalElements(prescriptionPage.getTotalElements())
+                .data(dtoList)
+                .build();
     }
 }

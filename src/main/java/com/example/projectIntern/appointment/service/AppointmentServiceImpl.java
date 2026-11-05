@@ -15,6 +15,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.stream.Collectors;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import com.example.projectIntern.common.response.PageResponse;
 
 @Service
 @RequiredArgsConstructor
@@ -63,5 +68,31 @@ public class AppointmentServiceImpl implements AppointmentService {
 
         appointmentMapper.updateEntityFromDTO(requestDTO, appointment);
         return appointmentMapper.toResponseDTO(appointmentRepository.save(appointment));
+    }
+
+    @Override
+    public PageResponse<AppointmentResponseDTO> getAppointmentsPaging(int page, int size) {
+        // Spring Data đếm page từ 0, nhưng Frontend thường đếm từ 1. Nên ta trừ 1.
+        int pageNo = (page > 0) ? page - 1 : 0;
+
+        // Tạo cấu hình phân trang, sắp xếp theo ngày tạo mới nhất (giảm dần)
+        Pageable pageable = PageRequest.of(pageNo, size, Sort.by("createdAt").descending());
+
+        // Query Database lấy ra 1 trang
+        Page<Appointment> appointmentPage = appointmentRepository.findAll(pageable);
+
+        // Map list Entity sang List DTO
+        List<AppointmentResponseDTO> dtoList = appointmentPage.getContent().stream()
+                .map(appointmentMapper::toResponseDTO)
+                .collect(Collectors.toList());
+
+        // Đóng gói vào PageResponse chuẩn
+        return PageResponse.<AppointmentResponseDTO>builder()
+                .currentPage(page)
+                .pageSize(size)
+                .totalPages(appointmentPage.getTotalPages())
+                .totalElements(appointmentPage.getTotalElements())
+                .data(dtoList)
+                .build();
     }
 }

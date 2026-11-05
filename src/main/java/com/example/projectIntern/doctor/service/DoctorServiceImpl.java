@@ -13,7 +13,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.stream.Collectors;
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import com.example.projectIntern.common.response.PageResponse;
 @Service
 @RequiredArgsConstructor
 public class DoctorServiceImpl implements DoctorService {
@@ -56,5 +60,25 @@ public class DoctorServiceImpl implements DoctorService {
         Doctor doctor = doctorRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.DOCTOR_NOT_FOUND));
         doctor.setIsActive(false);
         doctorRepository.save(doctor);
+    }
+
+    @Override
+    public PageResponse<DoctorResponseDTO> getDoctorsPaging(int page, int size) {
+        int pageNo = Math.max(page - 1, 0);
+        Pageable pageable = PageRequest.of(pageNo, size, Sort.by("experienceYears").descending()); // Ưu tiên xếp bác sĩ nhiều kinh nghiệm lên trước
+
+        Page<Doctor> doctorPage = doctorRepository.findByIsActiveTrue(pageable);
+
+        List<DoctorResponseDTO> dtoList = doctorPage.getContent().stream()
+                .map(doctorMapper::toResponseDTO)
+                .collect(Collectors.toList());
+
+        return PageResponse.<DoctorResponseDTO>builder()
+                .currentPage(page)
+                .pageSize(size)
+                .totalPages(doctorPage.getTotalPages())
+                .totalElements(doctorPage.getTotalElements())
+                .data(dtoList)
+                .build();
     }
 }

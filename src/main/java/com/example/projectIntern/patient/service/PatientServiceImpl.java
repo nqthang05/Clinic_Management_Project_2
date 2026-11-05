@@ -13,7 +13,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.stream.Collectors;
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import com.example.projectIntern.common.response.PageResponse;
 @Service
 @RequiredArgsConstructor
 public class PatientServiceImpl implements PatientService {
@@ -54,5 +58,24 @@ public class PatientServiceImpl implements PatientService {
     public void deletePatient(Long id) {
         if (!patientRepository.existsById(id)) throw new AppException(ErrorCode.PATIENT_NOT_FOUND);
         patientRepository.deleteById(id);
+    }
+    @Override
+    public PageResponse<PatientResponseDTO> getPatientsPaging(int page, int size) {
+        int pageNo = Math.max(page - 1, 0);
+        Pageable pageable = PageRequest.of(pageNo, size, Sort.by("createdAt").descending());
+
+        Page<Patient> patientPage = patientRepository.findAll(pageable);
+
+        List<PatientResponseDTO> dtoList = patientPage.getContent().stream()
+                .map(patientMapper::toResponseDTO)
+                .collect(Collectors.toList());
+
+        return PageResponse.<PatientResponseDTO>builder()
+                .currentPage(page)
+                .pageSize(size)
+                .totalPages(patientPage.getTotalPages())
+                .totalElements(patientPage.getTotalElements())
+                .data(dtoList)
+                .build();
     }
 }

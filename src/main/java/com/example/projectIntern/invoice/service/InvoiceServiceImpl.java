@@ -20,7 +20,11 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import com.example.projectIntern.common.response.PageResponse;
 @Service
 @RequiredArgsConstructor
 public class InvoiceServiceImpl implements InvoiceService {
@@ -92,5 +96,25 @@ public class InvoiceServiceImpl implements InvoiceService {
         res.setPaymentMethod(inv.getPaymentMethod());
         res.setPaidAt(inv.getPaidAt());
         return res;
+    }
+
+    @Override
+    public PageResponse<InvoiceResponseDTO> getInvoicesPaging(int page, int size) {
+        int pageNo = Math.max(page - 1, 0);
+        Pageable pageable = PageRequest.of(pageNo, size, Sort.by("createdAt").descending());
+
+        Page<Invoice> invoicePage = invoiceRepository.findAll(pageable);
+
+        List<InvoiceResponseDTO> dtoList = invoicePage.getContent().stream()
+                .map(this::mapToRes) // Tái sử dụng hàm mapToRes sẵn có
+                .collect(Collectors.toList());
+
+        return PageResponse.<InvoiceResponseDTO>builder()
+                .currentPage(page)
+                .pageSize(size)
+                .totalPages(invoicePage.getTotalPages())
+                .totalElements(invoicePage.getTotalElements())
+                .data(dtoList)
+                .build();
     }
 }

@@ -3,6 +3,7 @@ package com.example.projectIntern.appointment.controller;
 import com.example.projectIntern.appointment.dto.*;
 import com.example.projectIntern.appointment.service.AppointmentService;
 import com.example.projectIntern.common.response.ApiResponse;
+import com.example.projectIntern.common.response.PageResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -37,5 +38,16 @@ public class AppointmentController {
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_RECEPTIONIST')")
     public ApiResponse<AppointmentResponseDTO> update(@PathVariable Long id, @Valid @RequestBody AppointmentRequestDTO requestDTO) {
         return ApiResponse.<AppointmentResponseDTO>builder().result(service.updateAppointment(id, requestDTO)).build();
+    }
+
+    @GetMapping("/page")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_DOCTOR', 'ROLE_RECEPTIONIST')")
+    public ApiResponse<PageResponse<AppointmentResponseDTO>> getAppointmentsPaging(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        return ApiResponse.<PageResponse<AppointmentResponseDTO>>builder()
+                .result(service.getAppointmentsPaging(page, size))
+                .build();
     }
 }

@@ -9,7 +9,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
-
+import com.example.projectIntern.common.response.PageResponse;
+import org.springframework.security.access.prepost.PreAuthorize;
 @RestController
 @RequestMapping("/api/v1/medical-records")
 @RequiredArgsConstructor
@@ -37,5 +38,16 @@ public class MedicalRecordController {
     @PutMapping("/{id}")
     public ApiResponse<MedicalRecordResponseDTO> update(@PathVariable Long id, @Valid @RequestBody MedicalRecordRequestDTO requestDTO) {
         return ApiResponse.<MedicalRecordResponseDTO>builder().result(service.update(id, requestDTO)).build();
+    }
+
+    @GetMapping("/page")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_DOCTOR', 'ROLE_RECEPTIONIST')")
+    public ApiResponse<PageResponse<MedicalRecordResponseDTO>> getMedicalRecordsPaging(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        return ApiResponse.<PageResponse<MedicalRecordResponseDTO>>builder()
+                .result(service.getMedicalRecordsPaging(page, size))
+                .build();
     }
 }

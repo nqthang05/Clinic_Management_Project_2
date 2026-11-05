@@ -8,7 +8,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
-
+import com.example.projectIntern.common.response.PageResponse;
+import org.springframework.security.access.prepost.PreAuthorize;
 @RestController
 @RequestMapping("/api/v1/invoices")
 @RequiredArgsConstructor
@@ -34,5 +35,16 @@ public class InvoiceController {
     @PutMapping("/{id}/pay")
     public ApiResponse<InvoiceResponseDTO> payInvoice(@PathVariable Long id, @RequestParam PaymentMethod method) {
         return ApiResponse.<InvoiceResponseDTO>builder().result(service.payInvoice(id, method)).build();
+    }
+
+    @GetMapping("/page")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_RECEPTIONIST')")
+    public ApiResponse<PageResponse<InvoiceResponseDTO>> getInvoicesPaging(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        return ApiResponse.<PageResponse<InvoiceResponseDTO>>builder()
+                .result(service.getInvoicesPaging(page, size))
+                .build();
     }
 }

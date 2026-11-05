@@ -11,7 +11,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.stream.Collectors;
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import com.example.projectIntern.common.response.PageResponse;
 @Service
 @RequiredArgsConstructor
 public class MedicineServiceImpl implements MedicineService {
@@ -49,5 +53,25 @@ public class MedicineServiceImpl implements MedicineService {
         Medicine medicine = medicineRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.MEDICINE_NOT_FOUND));
         medicine.setIsActive(false);
         medicineRepository.save(medicine);
+    }
+
+    @Override
+    public PageResponse<MedicineResponseDTO> getMedicinesPaging(int page, int size) {
+        int pageNo = Math.max(page - 1, 0);
+        Pageable pageable = PageRequest.of(pageNo, size, Sort.by("createdAt").descending());
+
+        Page<Medicine> medicinePage = medicineRepository.findByIsActiveTrue(pageable);
+
+        List<MedicineResponseDTO> dtoList = medicinePage.getContent().stream()
+                .map(medicineMapper::toResponseDTO)
+                .collect(Collectors.toList());
+
+        return PageResponse.<MedicineResponseDTO>builder()
+                .currentPage(page)
+                .pageSize(size)
+                .totalPages(medicinePage.getTotalPages())
+                .totalElements(medicinePage.getTotalElements())
+                .data(dtoList)
+                .build();
     }
 }
