@@ -13,4 +13,6 @@ public interface PatientService {
     void deletePatient(Long id); // Xóa cứng vì không có nghiệp vụ is_active
 
     PageResponse<PatientResponseDTO> getPatientsPaging(int page, int size);
+
+    List<PatientResponseDTO> searchPatients(String keyword);
 }

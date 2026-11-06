@@ -60,4 +60,12 @@ public class PatientController {
                 .result(patientService.getPatientsPaging(page, size))
                 .build();
     }
+
+    @GetMapping("/search")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_DOCTOR', 'ROLE_RECEPTIONIST')")
+    public ApiResponse<List<PatientResponseDTO>> searchPatients(@RequestParam String keyword) {
+        return ApiResponse.<List<PatientResponseDTO>>builder()
+                .result(patientService.searchPatients(keyword))
+                .build();
+    }
 }

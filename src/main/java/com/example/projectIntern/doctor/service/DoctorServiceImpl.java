@@ -81,4 +81,12 @@ public class DoctorServiceImpl implements DoctorService {
                 .data(dtoList)
                 .build();
     }
+
+    @Override
+    public List<DoctorResponseDTO> searchDoctors(String keyword) {
+        if (keyword == null || keyword.trim().isEmpty()) return List.of();
+        return doctorRepository.searchDoctors(keyword.trim()).stream()
+                .map(doctorMapper::toResponseDTO)
+                .collect(Collectors.toList());
+    }
 }

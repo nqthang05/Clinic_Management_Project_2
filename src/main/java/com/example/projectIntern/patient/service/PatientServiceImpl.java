@@ -78,4 +78,12 @@ public class PatientServiceImpl implements PatientService {
                 .data(dtoList)
                 .build();
     }
+
+    @Override
+    public List<PatientResponseDTO> searchPatients(String keyword) {
+        if (keyword == null || keyword.trim().isEmpty()) return List.of();
+        return patientRepository.searchPatients(keyword.trim()).stream()
+                .map(patientMapper::toResponseDTO)
+                .collect(Collectors.toList());
+    }
 }

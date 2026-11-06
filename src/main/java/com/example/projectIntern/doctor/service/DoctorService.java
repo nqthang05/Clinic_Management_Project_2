@@ -12,4 +12,6 @@ public interface DoctorService {
     void deleteDoctor(Long id);
 
     PageResponse<DoctorResponseDTO> getDoctorsPaging(int page, int size);
+
+    List<DoctorResponseDTO> searchDoctors(String keyword);
 }

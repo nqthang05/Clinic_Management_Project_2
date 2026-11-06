@@ -58,4 +58,12 @@ public class DoctorController {
                 .result(doctorService.getDoctorsPaging(page, size))
                 .build();
     }
+
+    @GetMapping("/search")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_DOCTOR', 'ROLE_RECEPTIONIST')")
+    public ApiResponse<List<DoctorResponseDTO>> searchDoctors(@RequestParam String keyword) {
+        return ApiResponse.<List<DoctorResponseDTO>>builder()
+                .result(doctorService.searchDoctors(keyword))
+                .build();
+    }
 }
