@@ -20,7 +20,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import com.example.projectIntern.common.response.PageResponse;
-
+import org.springframework.security.core.context.SecurityContextHolder;
+import com.example.projectIntern.user.entity.User;
 @Service
 @RequiredArgsConstructor
 public class AppointmentServiceImpl implements AppointmentService {
@@ -53,16 +54,31 @@ public class AppointmentServiceImpl implements AppointmentService {
         return appointmentMapper.toResponseDTO(appointmentRepository.save(appointment));
     }
 
+    // --- Hàm nội bộ để lấy User đang đăng nhập ---
+    private User getCurrentUser() {
+        return (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+    }
+
     @Override
     public AppointmentResponseDTO updateAppointment(Long id, AppointmentRequestDTO requestDTO) {
-        Appointment appointment = appointmentRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.APPOINTMENT_NOT_FOUND));
+        Appointment appointment = appointmentRepository.findById(id)
+                .orElseThrow(() -> new AppException(ErrorCode.APPOINTMENT_NOT_FOUND));
 
+        User currentUser = getCurrentUser();
+
+        // CHẶN QUYỀN (Nếu là bác sĩ, nhưng lịch hẹn này không phải của bác sĩ đó -> Báo lỗi 403)
+        if (currentUser.getRole().getName().equals("ROLE_DOCTOR") &&
+                !appointment.getDoctor().getUser().getId().equals(currentUser.getId())) {
+            throw new AppException(ErrorCode.FORBIDDEN);
+        }
+
+        // Logic update giữ nguyên...
         if (!appointment.getPatient().getId().equals(requestDTO.getPatientId())) {
-            Patient p = patientRepository.findById(requestDTO.getPatientId()).orElseThrow(() -> new AppException(ErrorCode.PATIENT_NOT_FOUND));
+            Patient p = patientRepository.findById(requestDTO.getPatientId()).orElseThrow();
             appointment.setPatient(p);
         }
         if (!appointment.getDoctor().getId().equals(requestDTO.getDoctorId())) {
-            Doctor d = doctorRepository.findById(requestDTO.getDoctorId()).orElseThrow(() -> new AppException(ErrorCode.DOCTOR_NOT_FOUND));
+            Doctor d = doctorRepository.findById(requestDTO.getDoctorId()).orElseThrow();
             appointment.setDoctor(d);
         }
 
@@ -70,29 +86,30 @@ public class AppointmentServiceImpl implements AppointmentService {
         return appointmentMapper.toResponseDTO(appointmentRepository.save(appointment));
     }
 
+    // 1. Phân trang: Bác sĩ chỉ thấy lịch của mình, Admin/Lễ tân thấy tất cả
     @Override
     public PageResponse<AppointmentResponseDTO> getAppointmentsPaging(int page, int size) {
-        // Spring Data đếm page từ 0, nhưng Frontend thường đếm từ 1. Nên ta trừ 1.
-        int pageNo = (page > 0) ? page - 1 : 0;
-
-        // Tạo cấu hình phân trang, sắp xếp theo ngày tạo mới nhất (giảm dần)
+        int pageNo = Math.max(page - 1, 0);
         Pageable pageable = PageRequest.of(pageNo, size, Sort.by("createdAt").descending());
 
-        // Query Database lấy ra 1 trang
-        Page<Appointment> appointmentPage = appointmentRepository.findAll(pageable);
+        User currentUser = getCurrentUser();
+        Page<Appointment> appointmentPage;
 
-        // Map list Entity sang List DTO
+        // Nếu là Bác sĩ -> Lọc theo ID của Bác sĩ
+        if (currentUser.getRole().getName().equals("ROLE_DOCTOR")) {
+            appointmentPage = appointmentRepository.findByDoctorUserId(currentUser.getId(), pageable);
+        } else {
+            // Admin hoặc Lễ tân -> Lấy tất cả
+            appointmentPage = appointmentRepository.findAll(pageable);
+        }
+
         List<AppointmentResponseDTO> dtoList = appointmentPage.getContent().stream()
-                .map(appointmentMapper::toResponseDTO)
-                .collect(Collectors.toList());
+                .map(appointmentMapper::toResponseDTO).collect(Collectors.toList());
 
-        // Đóng gói vào PageResponse chuẩn
         return PageResponse.<AppointmentResponseDTO>builder()
-                .currentPage(page)
-                .pageSize(size)
+                .currentPage(page).pageSize(size)
                 .totalPages(appointmentPage.getTotalPages())
                 .totalElements(appointmentPage.getTotalElements())
-                .data(dtoList)
-                .build();
+                .data(dtoList).build();
     }
 }

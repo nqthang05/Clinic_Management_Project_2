@@ -25,6 +25,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import com.example.projectIntern.common.response.PageResponse;
 import java.util.stream.Collectors;
+
+import org.springframework.security.core.context.SecurityContextHolder;
+import com.example.projectIntern.user.entity.User;
 @Service
 @RequiredArgsConstructor
 public class PrescriptionServiceImpl implements PrescriptionService {
@@ -39,12 +42,27 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         Prescription p = prescriptionRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.PRESCRIPTION_NOT_FOUND));
         return prescriptionMapper.toResponseDTO(p);
     }
-
+    private User getCurrentUser() {
+        return (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+    }
     @Override
     @Transactional
     public PrescriptionResponseDTO createPrescription(PrescriptionRequestDTO requestDTO) {
-        if(prescriptionRepository.existsByMedicalRecordId(requestDTO.getMedicalRecordId())) throw new AppException(ErrorCode.PRESCRIPTION_EXISTED);
-        MedicalRecord record = medicalRecordRepository.findById(requestDTO.getMedicalRecordId()).orElseThrow(() -> new AppException(ErrorCode.MEDICAL_RECORD_NOT_FOUND));
+        if(prescriptionRepository.existsByMedicalRecordId(requestDTO.getMedicalRecordId())) {
+            throw new AppException(ErrorCode.PRESCRIPTION_EXISTED);
+        }
+
+        MedicalRecord record = medicalRecordRepository.findById(requestDTO.getMedicalRecordId())
+                .orElseThrow(() -> new AppException(ErrorCode.MEDICAL_RECORD_NOT_FOUND));
+
+        User currentUser = getCurrentUser();
+
+        // Nếu người dùng hiện tại là BÁC SĨ, NHƯNG id của bác sĩ trong bệnh án KHÁC với id của người dùng hiện tại
+        if (currentUser.getRole().getName().equals("ROLE_DOCTOR") &&
+                !record.getDoctor().getUser().getId().equals(currentUser.getId())) {
+            throw new AppException(ErrorCode.FORBIDDEN); // Ném lỗi 403 Access Denied
+        }
+        // =========================================================================
 
         Prescription prescription = new Prescription();
         prescription.setMedicalRecord(record);
@@ -53,7 +71,8 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         List<PrescriptionDetail> details = new ArrayList<>();
 
         for (PrescriptionDetailRequestDTO item : requestDTO.getDetails()) {
-            Medicine medicine = medicineRepository.findById(item.getMedicineId()).orElseThrow(() -> new AppException(ErrorCode.MEDICINE_NOT_FOUND));
+            Medicine medicine = medicineRepository.findById(item.getMedicineId())
+                    .orElseThrow(() -> new AppException(ErrorCode.MEDICINE_NOT_FOUND));
 
             if (medicine.getStockQuantity() < item.getQuantity()) {
                 throw new AppException(ErrorCode.OUT_OF_STOCK);
@@ -67,7 +86,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
             detail.setQuantity(item.getQuantity());
             detail.setDosage(item.getDosage());
             detail.setDurationDays(item.getDurationDays());
-            detail.setUnitPrice(medicine.getPrice());
+            detail.setUnitPrice(medicine.getPrice()); // Chốt giá thuốc tại thời điểm kê đơn
 
             details.add(detail);
         }
@@ -76,24 +95,31 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         return prescriptionMapper.toResponseDTO(prescriptionRepository.save(prescription));
     }
 
+
+
+    // 1. Phân trang
     @Override
     public PageResponse<PrescriptionResponseDTO> getPrescriptionsPaging(int page, int size) {
         int pageNo = Math.max(page - 1, 0);
-        // Sắp xếp đơn thuốc mới nhất lên đầu
         Pageable pageable = PageRequest.of(pageNo, size, Sort.by("createdAt").descending());
 
-        Page<Prescription> prescriptionPage = prescriptionRepository.findAll(pageable);
+        User currentUser = getCurrentUser();
+        Page<Prescription> prescriptionPage;
+
+        if (currentUser.getRole().getName().equals("ROLE_DOCTOR")) {
+            // Dùng hàm repository vừa khai báo ở Bước 1
+            prescriptionPage = prescriptionRepository.findByMedicalRecordDoctorUserId(currentUser.getId(), pageable);
+        } else {
+            prescriptionPage = prescriptionRepository.findAll(pageable);
+        }
 
         List<PrescriptionResponseDTO> dtoList = prescriptionPage.getContent().stream()
-                .map(prescriptionMapper::toResponseDTO) // Tận dụng Mapper đã có
-                .collect(Collectors.toList());
+                .map(prescriptionMapper::toResponseDTO).collect(Collectors.toList());
 
         return PageResponse.<PrescriptionResponseDTO>builder()
-                .currentPage(page)
-                .pageSize(size)
+                .currentPage(page).pageSize(size)
                 .totalPages(prescriptionPage.getTotalPages())
                 .totalElements(prescriptionPage.getTotalElements())
-                .data(dtoList)
-                .build();
+                .data(dtoList).build();
     }
 }
