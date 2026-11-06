@@ -13,4 +13,5 @@ public interface MedicalRecordService {
 
     PageResponse<MedicalRecordResponseDTO> getMedicalRecordsPaging(int page, int size);
 
+    List<MedicalRecordResponseDTO> searchMedicalRecords(String keyword);
 }

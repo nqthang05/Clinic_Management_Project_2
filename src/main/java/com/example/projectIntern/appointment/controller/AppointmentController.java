@@ -50,4 +50,12 @@ public class AppointmentController {
                 .result(service.getAppointmentsPaging(page, size))
                 .build();
     }
+
+    @GetMapping("/search")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_DOCTOR', 'ROLE_RECEPTIONIST')")
+    public ApiResponse<List<AppointmentResponseDTO>> searchAppointments(@RequestParam String keyword) {
+        return ApiResponse.<List<AppointmentResponseDTO>>builder()
+                .result(service.searchAppointments(keyword))
+                .build();
+    }
 }

@@ -10,4 +10,6 @@ public interface AppointmentService {
     AppointmentResponseDTO createAppointment(AppointmentRequestDTO requestDTO);
     AppointmentResponseDTO updateAppointment(Long id, AppointmentRequestDTO requestDTO);
     PageResponse<AppointmentResponseDTO> getAppointmentsPaging(int page, int size);
+
+    List<AppointmentResponseDTO> searchAppointments(String keyword);
 }

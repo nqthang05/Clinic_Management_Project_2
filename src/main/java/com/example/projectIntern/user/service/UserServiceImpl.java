@@ -74,6 +74,11 @@ public class UserServiceImpl implements UserService {
     @Override
     public void deleteUser(Long id) {
         User user = userRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+
+        // CHẶN: Không cho phép xóa tài khoản admin mặc định (dựa vào username gốc của bạn)
+        if ("admin_tong".equals(user.getUsername())) {
+            throw new AppException(ErrorCode.CANNOT_DELETE_DEFAULT_ADMIN);
+        }
         user.setIsActive(false);
         userRepository.save(user);
     }

@@ -50,4 +50,13 @@ public class MedicalRecordController {
                 .result(service.getMedicalRecordsPaging(page, size))
                 .build();
     }
+
+
+    @GetMapping("/search")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_DOCTOR', 'ROLE_RECEPTIONIST')")
+    public ApiResponse<List<MedicalRecordResponseDTO>> searchMedicalRecords(@RequestParam String keyword) {
+        return ApiResponse.<List<MedicalRecordResponseDTO>>builder()
+                .result(service.searchMedicalRecords(keyword))
+                .build();
+    }
 }

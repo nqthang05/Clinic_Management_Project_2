@@ -51,9 +51,14 @@ public class MedicalRecordServiceImpl implements MedicalRecordService {
         Appointment app = appointmentRepository.findById(requestDTO.getAppointmentId())
                 .orElseThrow(() -> new AppException(ErrorCode.APPOINTMENT_NOT_FOUND));
 
-        User currentUser = getCurrentUser();
+        // =======================================================
+        // 1. RÀNG BUỘC: Lịch hẹn phải CONFIRMED mới được lập Bệnh án
+        // =======================================================
+        if (!"CONFIRMED".equals(app.getStatus().name())) {
+            throw new AppException(ErrorCode.APPOINTMENT_NOT_CONFIRMED);
+        }
 
-        // CHẶN: Bác sĩ không được viết bệnh án cho bệnh nhân của người khác
+        User currentUser = getCurrentUser();
         if (currentUser.getRole().getName().equals("ROLE_DOCTOR") &&
                 !app.getDoctor().getUser().getId().equals(currentUser.getId())) {
             throw new AppException(ErrorCode.FORBIDDEN);
@@ -64,7 +69,15 @@ public class MedicalRecordServiceImpl implements MedicalRecordService {
         record.setPatient(app.getPatient());
         record.setDoctor(app.getDoctor());
 
-        return medicalRecordMapper.toResponseDTO(medicalRecordRepository.save(record));
+        MedicalRecord savedRecord = medicalRecordRepository.save(record);
+
+        // =======================================================
+        // 2. TỰ ĐỘNG CHUYỂN TRẠNG THÁI: Lập bệnh án xong -> Lịch hẹn COMPLETED
+        // =======================================================
+        app.setStatus(com.example.projectIntern.common.enums.AppointmentStatus.COMPLETED);
+        appointmentRepository.save(app);
+
+        return medicalRecordMapper.toResponseDTO(savedRecord);
     }
 
     @Override
@@ -97,5 +110,28 @@ public class MedicalRecordServiceImpl implements MedicalRecordService {
                 .totalPages(recordPage.getTotalPages())
                 .totalElements(recordPage.getTotalElements())
                 .data(dtoList).build();
+    }
+
+    @Override
+    public List<MedicalRecordResponseDTO> searchMedicalRecords(String keyword) {
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return List.of(); // Trả về mảng rỗng nếu không nhập gì
+        }
+
+        // 1. Lấy danh sách thô từ Database
+        List<MedicalRecord> records = medicalRecordRepository.searchMedicalRecords(keyword.trim());
+
+        // 2. Lọc bảo mật (Data-Level Security)
+        User currentUser = getCurrentUser();
+        if (currentUser.getRole().getName().equals("ROLE_DOCTOR")) {
+            records = records.stream()
+                    .filter(r -> r.getDoctor().getUser().getId().equals(currentUser.getId()))
+                    .collect(Collectors.toList());
+        }
+
+        // 3. Map sang DTO trả về Frontend
+        return records.stream()
+                .map(medicalRecordMapper::toResponseDTO)
+                .collect(Collectors.toList());
     }
 }

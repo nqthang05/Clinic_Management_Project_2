@@ -112,4 +112,25 @@ public class AppointmentServiceImpl implements AppointmentService {
                 .totalElements(appointmentPage.getTotalElements())
                 .data(dtoList).build();
     }
+
+    @Override
+    public List<AppointmentResponseDTO> searchAppointments(String keyword) {
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return List.of();
+        }
+
+        List<Appointment> appointments = appointmentRepository.searchAppointments(keyword.trim());
+
+        User currentUser = getCurrentUser();
+        // Bác sĩ chỉ tìm thấy lịch hẹn của mình
+        if (currentUser.getRole().getName().equals("ROLE_DOCTOR")) {
+            appointments = appointments.stream()
+                    .filter(a -> a.getDoctor().getUser().getId().equals(currentUser.getId()))
+                    .collect(Collectors.toList());
+        }
+
+        return appointments.stream()
+                .map(appointmentMapper::toResponseDTO)
+                .collect(Collectors.toList());
+    }
 }

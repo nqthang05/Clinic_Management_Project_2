@@ -42,7 +42,10 @@ public enum ErrorCode {
     INVOICE_ALREADY_PAID(1020, "Hóa đơn này đã được thanh toán", HttpStatus.BAD_REQUEST),
 
     UNAUTHENTICATED(1021, "Chưa đăng nhập hoặc Token không hợp lệ/hết hạn", HttpStatus.UNAUTHORIZED),
-    FORBIDDEN(1022, "Bạn không có quyền truy cập chức năng này", HttpStatus.FORBIDDEN);
+    FORBIDDEN(1022, "Bạn không có quyền truy cập chức năng này", HttpStatus.FORBIDDEN),
+
+    APPOINTMENT_NOT_CONFIRMED(1023, "Lịch hẹn phải được Xác Nhận (CONFIRMED) mới có thể lập bệnh án", HttpStatus.BAD_REQUEST),
+    CANNOT_DELETE_DEFAULT_ADMIN(1024, "Không thể khóa/xóa tài khoản Quản trị viên mặc định của hệ thống", HttpStatus.FORBIDDEN);
 
     private final int code;
     private final String message;
