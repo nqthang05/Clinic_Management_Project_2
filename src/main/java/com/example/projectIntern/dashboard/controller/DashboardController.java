@@ -23,4 +23,6 @@ public class DashboardController {
                 .result(dashboardService.getOverviewMetrics())
                 .build();
     }
+
+
 }
